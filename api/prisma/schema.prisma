@@ -1,0 +1,65 @@
+// ---------------------------------------------------------------------------
+// APPEND these to your existing schema.prisma, then add the three back-relation
+// lines shown at the bottom to your existing User and Book models.
+// Run: npx prisma migrate dev --name add_borrow_requests_and_bookings
+// ---------------------------------------------------------------------------
+
+enum BorrowStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  BORROWED
+  RETURNED
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model BorrowRequest {
+  id                 Int          @id @default(autoincrement())
+  userId             Int
+  bookId             Int
+  readingListItemId  Int?
+  status             BorrowStatus @default(PENDING)
+  dueDate            DateTime?
+  returnedAt         DateTime?
+  fineAmount         Float        @default(0)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+  book Book @relation(fields: [bookId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Space {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  capacity  Int       @default(1)
+  location  String?
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+}
+
+model Booking {
+  id        Int           @id @default(autoincrement())
+  userId    Int
+  spaceId   Int
+  startTime DateTime
+  endTime   DateTime
+  status    BookingStatus @default(CONFIRMED)
+  createdAt DateTime      @default(now())
+
+  user  User  @relation(fields: [userId], references: [id])
+  space Space @relation(fields: [spaceId], references: [id])
+
+  @@index([spaceId, startTime, endTime])
+}
+
+// --- Add these lines inside your EXISTING models ---
+// model User { ...  borrowRequests BorrowRequest[]  bookings Booking[] }
+// model Book { ...  borrowRequests BorrowRequest[] }
